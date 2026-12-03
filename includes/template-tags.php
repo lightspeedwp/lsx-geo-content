@@ -80,3 +80,22 @@ function lsx_geo_content_shortcode( $atts, $content = null ) {
 	return $return;
 }
 add_shortcode( 'geo_content', 'lsx_geo_content_shortcode' );
+
+/**
+ * Prints the IPLocate.io credit that the IP database's CC BY-SA 4.0 licence asks for.
+ *
+ * @param bool $echo Print the credit (true) or return it (false).
+ * @return string
+ */
+function lsx_geo_content_attribution( $echo = true ) {
+	$output = sprintf(
+		/* translators: %s: link to IPLocate.io */
+		esc_html__( 'IP address data powered by %s', 'lsx-geo-content' ),
+		'<a href="https://www.iplocate.io">IPLocate.io</a>'
+	);
+	if ( $echo ) {
+		echo wp_kses( $output, array( 'a' => array( 'href' => array() ) ) );
+	}
+	return $output;
+}
+

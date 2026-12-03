@@ -7,10 +7,10 @@ Tested up to: 5.5
 Requires PHP: 7.2
 Stable tag: 1.0.1
 
-The LSX Geo Content plugin detects your IP address and the Protocol Version (v4 or v6) used. Your country code is then determined using the downloaded DB from https://dev.maxmind.com. This is cached for 1 hour.
+The LSX Geo Content plugin detects your IP address and the Protocol Version (v4 or v6) used. Your country is then taken from Cloudflare's country header when the site is behind Cloudflare, or looked up in the free IPLocate.io IP to Country database (https://github.com/iplocate/ip-address-databases), which the plugin downloads to the uploads folder and refreshes weekly. This is cached for 1 hour. The database is licensed under CC BY-SA 4.0, so credit IPLocate.io on the site, for example with lsx_geo_content_attribution().
 
 == Description ==
-The LSX Geo Content plugin detects your IP address and the Protocol Version (v4 or v6) used. Your country code is then determined using the downloaded DB from https://dev.maxmind.com. This is cached for 1 hour.
+The LSX Geo Content plugin detects your IP address and the Protocol Version (v4 or v6) used. Your country is then taken from Cloudflare's country header when the site is behind Cloudflare, or looked up in the free IPLocate.io IP to Country database (https://github.com/iplocate/ip-address-databases), which the plugin downloads to the uploads folder and refreshes weekly. This is cached for 1 hour. The database is licensed under CC BY-SA 4.0, so credit IPLocate.io on the site, for example with lsx_geo_content_attribution().
 
 It is compatible with Caldera Forms plugin, as it allows to pre-populate content based on the location.
 

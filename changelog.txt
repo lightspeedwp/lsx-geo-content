@@ -3,13 +3,21 @@
 
 ## [Unreleased]
 
-### Changed
-- The settings are now one page under Settings → Geo Content, built with the WordPress Settings API, instead of a tab in the Tour Operator settings.
-
 ### Added
+- `lsx_geo_content_attribution()` prints the IPLocate.io credit the database's CC BY-SA 4.0 licence asks for.
+- The `lsx_geo_content_database_path` and `lsx_geo_content_database_url` filters.
 - A "Lookup log" setting that shows the location lookup log in the admin bar without turning on `WP_DEBUG`.
 
+### Changed
+- Visitors' countries now come from the free IPLocate.io IP to Country database, read with the bundled MaxMind DB reader, instead of the retired GeoIP.dat files and freegeoip.net API. The database is downloaded to `uploads/lsx-geo-content/` and refreshed weekly by WP-Cron. The location data now has `ip`, `country_code`, `country_name` and `continent_code`.
+- The settings page shows the IP database's status and has an Update now button.
+- The settings are now one page under Settings → Geo Content, built with the WordPress Settings API, instead of a tab in the Tour Operator settings.
+
+### Fixed
+- When Cloudflare gave a country, the lookup still went on to the database. Cloudflare's unknown (`XX`) and Tor (`T1`) codes now fall back to the database.
+
 ### Removed
+- The bundled legacy GeoIP library, the GeoIP.dat and GeoIPv6.dat files, and the copy of the API manager in `vendor/`.
 - The unused `LSX_API_Manager` class and the empty settings tab template.
 
 

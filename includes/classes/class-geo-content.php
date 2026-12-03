@@ -39,6 +39,9 @@ class Geo_Content {
 	 */
 	public function __construct() {
 
+		// The IP to Country database and its weekly refresh.
+		\lsx\IPLocate_Database::init();
+
 		// Load the User Details.
 		$this->api_lookup = \lsx\API_Lookup::init();
 

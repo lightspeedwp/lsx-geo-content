@@ -28,31 +28,9 @@ class API_Lookup {
 	private $location_data = array();
 
 	/**
-	 * Holds the array of Geo IP sites and the urls
-	 */
-	private $apis = array(
-		'freegeoip'  => 'https://freegeoip.net/json/',
-	);
-
-	/**
 	 * Holds the array of field keys
 	 */
-	private $fields = array( 'ip', 'country_name', 'country_code', 'region_code', 'region_name', 'city', 'zip_code', 'metro_code', 'time_zone', 'latitude', 'longitude' );
-
-	/**
-	 * Holds location to the geoip v4 .dat file
-	 */
-	private $data4 = LSX_GEO_PATH . 'assets/data/GeoIP.dat';
-
-	/**
-	 * Holds location to the geoip v6 .dat file
-	 */
-	private $data6 = LSX_GEO_PATH . 'assets/data/GeoIPv6.dat';
-
-	/**
-	 * Holds open file object
-	 */
-	private $file_obj = false;
+	private $fields = array( 'ip', 'country_name', 'country_code', 'continent_code' );
 
 	/**
 	 * Holds the IP object
@@ -68,11 +46,6 @@ class API_Lookup {
 	 * Holds the logger object
 	 */
 	private $logger = false;
-
-	/**
-	 * If 1 API request has happened
-	 */
-	private $have_requested_before = false;
 
 	/**
 	 * Constructor.
@@ -116,13 +89,7 @@ class API_Lookup {
 					return;
 				}
 
-				$db_country_code = $this->check_db_file();
-
-				if ( false !== $db_country_code ) {
-					$this->parse_file_response( $db_country_code );
-				} else {
-					$this->contact_api();
-				}
+				$this->check_database();
 			} else {
 				$this->location_data = $response;
 				$this->maybe_log( 'transient', esc_html__( 'Location grabbed from ', 'lsx-geo-content' ) );
@@ -134,77 +101,46 @@ class API_Lookup {
 	}
 
 	/**
-	 * contacts the API
+	 * Uses Cloudflare's country header when the site is behind Cloudflare.
 	 *
-	 * @return boolean
+	 * @return boolean Whether Cloudflare gave a country.
 	 */
 	public function check_cloudfare() {
-		// This will eventually become a setting.
-		if ( ! empty( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) {
-			$country_code = sanitize_text_field( strtoupper( $_SERVER['HTTP_CF_IPCOUNTRY'] ) );
-			$this->parse_file_response( $country_code, 'cloudfare' );
-		} else {
+		if ( empty( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) {
 			return false;
 		}
+
+		$country_code = strtoupper( sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) );
+
+		// XX is an unknown country and T1 is Tor, so fall back to the database.
+		if ( ! preg_match( '/^[A-Z]{2}$/', $country_code ) || in_array( $country_code, array( 'XX', 'T1' ), true ) ) {
+			return false;
+		}
+
+		$this->parse_file_response( $country_code, 'cloudfare' );
+		return true;
 	}
 
 	/**
-	 * contacts the API
+	 * Looks the IP up in the IPLocate.io IP to Country database.
 	 *
-	 * @return void
+	 * @return bool Whether the IP was found.
 	 */
-	public function contact_api() {
-		// This will eventually become a setting.
-		$service = 'freegeoip';
-		if ( false === $this->have_requested_before && isset( $this->apis[ $service ] ) ) {
-			$args = array(
-				'timeout' => 2,
-			);
-			$response = wp_safe_remote_get( $this->apis[ $service ] . $this->ip_obj->get_ip(), $args );
-			$this->parse_response( $response );
+	public function check_database() {
+		if ( false === $this->ip_obj->get_ip() ) {
+			return false;
 		}
 
-	}
-
-	/**
-	 * Checks the data files for an IP match.
-	 *
-	 * @return string
-	 */
-	public function check_db_file() {
-		$country_code = false;
-		if ( '4' === $this->ip_obj->get_protocol_version() ) {
-			$this->file_obj = geoip_open( $this->data4, GEOIP_STANDARD );
-			$country_code = geoip_country_code_by_addr( $this->file_obj, $this->ip_obj->get_ip() );
-			$this->maybe_log( 'file-check', esc_html__( 'Checking IP v4', 'lsx-geo-content' ) );
-			geoip_close( $this->file_obj );
-		} else {
-			$this->file_obj = geoip_open( $this->data6, GEOIP_STANDARD );
-			$country_code = geoip_country_code_by_addr_v6( $this->file_obj, $this->ip_obj->get_ip() );
-			$this->maybe_log( 'file-check', esc_html__( 'Checking IP v6', 'lsx-geo-content' ) );
-			geoip_close( $this->file_obj );
+		$record = \lsx\IPLocate_Database::init()->lookup( $this->ip_obj->get_ip() );
+		if ( false === $record ) {
+			$this->maybe_log( 'database', esc_html__( 'IP not found in the IPLocate.io database', 'lsx-geo-content' ) );
+			return false;
 		}
-		return $country_code;
-	}
 
-	/**
-	 * Validate the response from the API
-	 *
-	 * @param $response string
-	 * @return void
-	 */
-	public function parse_response( $response ) {
-		if ( ! is_wp_error( $response ) && '' !== $response ) {
-			$response_decoded = json_decode( $response, true );
-			if ( isset( $response_decoded['ip'] ) ) {
-				$this->location_data = $response_decoded;
-				set_transient( 'lsx_geo_ip_' . $response_decoded['ip'], $response_decoded, 60 * 60 );
-				$this->have_requested_before = true;
-				$this->maybe_log( 'api-lookup', esc_html__( 'Location from API Request', 'lsx-geo-content' ) . '<pre>' . print_r( $response_decoded, true ) . '</pre>' );
-			}
-		} else {
-			$this->maybe_log( 'api-lookup', esc_html__( 'Error occurred with the API Request', 'lsx-geo-content' ) . '<pre>' . print_r( $response, true ) . '</pre>' );
-		}
+		$this->location_data = array_merge( array( 'ip' => $this->ip_obj->get_ip() ), $record );
+		set_transient( 'lsx_geo_ip_' . $this->ip_obj->get_ip(), $this->location_data, HOUR_IN_SECONDS );
+		$this->maybe_log( 'database', esc_html__( 'Location from the IPLocate.io database', 'lsx-geo-content' ) );
+		return true;
 	}
 
 	/**
