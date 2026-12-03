@@ -38,6 +38,7 @@ class Geo_Settings {
 		add_action( 'admin_menu', array( $this, 'add_page' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( LSX_GEO_CORE ), array( $this, 'action_links' ) );
+		add_action( 'admin_post_lsx_geo_content_update_database', array( $this, 'update_database' ) );
 	}
 
 	/**
@@ -110,6 +111,7 @@ class Geo_Settings {
 		);
 
 		add_settings_section( 'general', __( 'General', 'lsx-geo-content' ), '__return_false', self::PAGE );
+		add_settings_section( 'database', __( 'IP database', 'lsx-geo-content' ), array( $this, 'render_database_section' ), self::PAGE );
 
 		add_settings_field(
 			'debug_log',
@@ -157,6 +159,78 @@ class Geo_Settings {
 		if ( ! empty( $args['description'] ) ) {
 			printf( '<p class="description">%s</p>', esc_html( $args['description'] ) );
 		}
+	}
+
+	/**
+	 * Show the IP database status, an Update now button and the attribution.
+	 *
+	 * @return void
+	 */
+	public function render_database_section() {
+		$database = \lsx\IPLocate_Database::init();
+		$updated  = (int) get_option( \lsx\IPLocate_Database::UPDATED_OPTION, 0 );
+		$built    = $database->build_time();
+		$next     = wp_next_scheduled( \lsx\IPLocate_Database::CRON_HOOK );
+		$format   = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+
+		echo '<p>' . wp_kses(
+			__( 'Visitors\' countries come from Cloudflare\'s country header when the site is behind Cloudflare, and otherwise from the free <a href="https://github.com/iplocate/ip-address-databases">IPLocate.io IP to Country database</a>. The database is refreshed weekly.', 'lsx-geo-content' ),
+			array( 'a' => array( 'href' => array() ) )
+		) . '</p>';
+
+		echo '<table class="form-table" role="presentation"><tbody>';
+		printf(
+			'<tr><th scope="row">%s</th><td>%s</td></tr>',
+			esc_html__( 'Status', 'lsx-geo-content' ),
+			false === $built
+				? '<strong>' . esc_html__( 'Not downloaded yet. Countries are only detected through Cloudflare until it is.', 'lsx-geo-content' ) . '</strong>'
+				/* translators: %s: date the database was built */
+				: esc_html( sprintf( __( 'Installed, built %s', 'lsx-geo-content' ), wp_date( $format, $built ) ) )
+		);
+		if ( $updated ) {
+			printf( '<tr><th scope="row">%s</th><td>%s</td></tr>', esc_html__( 'Last downloaded', 'lsx-geo-content' ), esc_html( wp_date( $format, $updated ) ) );
+		}
+		if ( $next ) {
+			printf( '<tr><th scope="row">%s</th><td>%s</td></tr>', esc_html__( 'Next refresh', 'lsx-geo-content' ), esc_html( wp_date( $format, $next ) ) );
+		}
+		printf(
+			'<tr><th scope="row">%s</th><td><a class="button" href="%s">%s</a></td></tr>',
+			esc_html__( 'Update', 'lsx-geo-content' ),
+			esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lsx_geo_content_update_database' ), 'lsx_geo_content_update_database' ) ),
+			esc_html__( 'Update now', 'lsx-geo-content' )
+		);
+		echo '</tbody></table>';
+
+		echo '<p class="description">' . wp_kses(
+			__( 'The database is licensed under CC BY-SA 4.0, which asks sites that use it to credit IPLocate.io, for example with "IP address data powered by <a href="https://www.iplocate.io">IPLocate.io</a>". Use <code>lsx_geo_content_attribution()</code> to print that line in a footer.', 'lsx-geo-content' ),
+			array(
+				'a'    => array( 'href' => array() ),
+				'code' => array(),
+			)
+		) . '</p>';
+	}
+
+	/**
+	 * Download the IP database now, from the Update now button.
+	 *
+	 * @return void
+	 */
+	public function update_database() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to update the IP database.', 'lsx-geo-content' ) );
+		}
+		check_admin_referer( 'lsx_geo_content_update_database' );
+
+		$result = \lsx\IPLocate_Database::init()->update();
+		if ( is_wp_error( $result ) ) {
+			add_settings_error( self::OPTION, 'database', $result->get_error_message(), 'error' );
+		} else {
+			add_settings_error( self::OPTION, 'database', __( 'The IP database has been updated.', 'lsx-geo-content' ), 'success' );
+		}
+		set_transient( 'settings_errors', get_settings_errors(), 30 );
+
+		wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGE . '&settings-updated=true' ) );
+		exit;
 	}
 
 	/**

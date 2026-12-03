@@ -9,12 +9,12 @@
     <a href="https://lsx.lsdev.biz/"><img src="https://lsx.lsdev.biz/wp-content/uploads/2019/06/Designed-for-LSX-Theme-blue.png" alt="Made for LSX"></a>
 </p>
 
-Welcome to the [LSX Geo Content](https://lsx.lsdev.biz/documentation/lsx-geo-content/). The LSX Geo Content plugin detects your IP address and the Protocol Version (v4 or v6) used. Your country code is then determined using the downloaded DB from https://dev.maxmind.com. This is cached for 1 hour.
+Welcome to the [LSX Geo Content](https://lsx.lsdev.biz/documentation/lsx-geo-content/). The LSX Geo Content plugin detects your IP address and the Protocol Version (v4 or v6) used. Your country is then taken from Cloudflare's country header when the site is behind Cloudflare, or looked up in the free IPLocate.io IP to Country database (https://github.com/iplocate/ip-address-databases), which the plugin downloads to the uploads folder and refreshes weekly. This is cached for 1 hour. The database is licensed under CC BY-SA 4.0, so credit IPLocate.io on the site, for example with lsx_geo_content_attribution().
 
 It is compatible with Caldera Forms plugin, as it allows to pre-populate content based on the location.
 
 ## Description
-The LSX Geo Content plugin detects your IP address and the Protocol Version (v4 or v6) used. Your country code is then determined using the downloaded DB from https://dev.maxmind.com. This is cached for 1 hour.
+The LSX Geo Content plugin detects your IP address and the Protocol Version (v4 or v6) used. Your country is then taken from Cloudflare's country header when the site is behind Cloudflare, or looked up in the free IPLocate.io IP to Country database (https://github.com/iplocate/ip-address-databases), which the plugin downloads to the uploads folder and refreshes weekly. This is cached for 1 hour. The database is licensed under CC BY-SA 4.0, so credit IPLocate.io on the site, for example with lsx_geo_content_attribution().
 
 It is compatible with Caldera Forms plugin, as it allows to pre-populate content based on the location.
 
