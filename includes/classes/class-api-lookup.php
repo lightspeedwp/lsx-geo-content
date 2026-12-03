@@ -78,7 +78,7 @@ class API_Lookup {
 	 * Constructor.
 	 */
 	public function __construct() {
-		if ( defined( 'WP_DEBUG' ) && true === WP_DEBUG ) {
+		if ( ( defined( 'WP_DEBUG' ) && true === WP_DEBUG ) || \lsx\Geo_Settings::get( 'debug_log' ) ) {
 			$this->log_enabled = true;
 			$this->logger = \lsx\LSX_Logger::init();
 		}
