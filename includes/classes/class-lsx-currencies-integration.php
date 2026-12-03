@@ -45,9 +45,14 @@ class LSX_Currencies_Integration {
 	 * @param $currenciesOBJ object
 	 * @return string
 	 */
-	public function set_user_location( $current_country = false, $currencies_obj ) {
+	public function set_user_location( $current_country = false, $currencies_obj = null ) {
+		// Tour Operator Currencies 2.0 removed the flags, so flag_relations may be missing.
+		$flag_relations = isset( $currencies_obj->flag_relations ) ? $currencies_obj->flag_relations : null;
+		if ( ! is_array( $flag_relations ) || empty( $flag_relations ) ) {
+			return $current_country;
+		}
+
 		$geo_content = lsx_geo_content();
-		$flag_relations = $currencies_obj->flag_relations;
 		$flag_relations = array_flip( $flag_relations );
 
 		$country_code = strtolower( $geo_content->get_field( 'country_code' ) );
