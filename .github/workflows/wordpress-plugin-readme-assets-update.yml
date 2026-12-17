@@ -3,6 +3,10 @@ on:
   push:
     branches:
     - master
+
+permissions:
+  contents: read
+
 jobs:
   trunk:
     name: Push to trunk
